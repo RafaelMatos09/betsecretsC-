@@ -30,7 +30,7 @@ namespace betsecrets.Services
             return usuarios;
         }
 
-        public async Task<LoginResponse?> Login(string email, string senha)
+        public async Task<LoginResponse?> Login(string email, string senha, string? ip = null, string? sistemaOperacional = null)
         {
             if (email == null ||
                 string.IsNullOrWhiteSpace(email) ||
@@ -50,17 +50,16 @@ namespace betsecrets.Services
             );
 
             if (!senhaValida)
-                return null;            
+                return null;
 
             var token = GerarToken(usuario);
 
             try
             {
-                await _usuarioRepository.CadastraRegistroAcesso(new LoginResponse
+                if (long.TryParse(usuario.Id, out long usuarioId))
                 {
-                    Usuario = usuario,
-                    Token = string.Empty,
-                });
+                    await _usuarioRepository.CadastraRegistroAcesso(usuarioId, ip, sistemaOperacional);
+                }
             }
             catch
             {

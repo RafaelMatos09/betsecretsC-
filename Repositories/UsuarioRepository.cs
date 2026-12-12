@@ -1,9 +1,7 @@
 ﻿using betsecrets.Interfaces.Repository;
 using betsecrets.Modelos;
-using betsecrets.Modelos.Response;
 using betsecrets.ORM;
 using Dapper;
-using System.Data;
 
 namespace betsecrets.Repositories
 {
@@ -92,30 +90,26 @@ namespace betsecrets.Repositories
             }
         }
 
-        public async Task CadastraRegistroAcesso(LoginResponse req)
+        public async Task CadastraRegistroAcesso(long usuarioId, string? ip, string? sistemaOperacional)
         {
-            if (req?.Usuario == null)
-                return;
-
-            if (!long.TryParse(req.Usuario.Id, out long usuarioId))
-                return;
-
             var dbParam = new DynamicParameters();
             dbParam.Add("@Id", usuarioId);
+            dbParam.Add("@Ip", string.IsNullOrWhiteSpace(ip) ? "desconhecido" : ip.Trim());
+            dbParam.Add("@UserAgent", string.IsNullOrWhiteSpace(sistemaOperacional) ? "Desconhecido" : sistemaOperacional.Trim());
 
             var query = @"
                         INSERT INTO registro_acessos_bet
                             (usuario_id, data_acesso, ip, user_agent, sucesso, criado_em)
                         VALUES
-                            (@Id, NOW(), '192.168.0.1', 'Windows', TRUE, NOW())";
+                            (@Id, NOW(), @Ip, @UserAgent, TRUE, NOW())";
 
             try
             {
                 await _context.ExecuteAsync(query, dbParam);
             }
-            catch(Exception ex)
+            catch (Exception ex)
             {
-                throw new Exception($"Erro ao cadastrar usuário: {ex.Message}", ex);
+                throw new Exception($"Erro ao cadastrar registro de acesso: {ex.Message}", ex);
             }
         }
     }
